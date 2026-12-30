@@ -29,7 +29,8 @@
     {
       "resources": [
         "blocked.html",
-        "countdown.html"
+        "countdown.html",
+        "ytcheck.html"
       ],
       "matches": [
         "<all_urls>"
