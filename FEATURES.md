@@ -6,6 +6,7 @@
 - **Keyword page matching** — keyword rules also catch pages whose title or text contains the word.
 - **Redirect URL** — sets where blocked visits go (default Google); can be overridden per group or per rule.
 - **Allowlist mode** — flips the logic so everything is blocked except the sites on your list.
+- **Allowed YouTube channels** — block YouTube but keep chosen channels: each video's channel is checked before it opens.
 - **Always-allowed list** — sites that are never blocked, in either mode.
 - **Sub-resource blocking** — also blocks blocked sites loaded inside iframes.
 - **Incognito support** — choose whether rules apply in incognito windows.

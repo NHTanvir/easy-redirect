@@ -1,5 +1,7 @@
 // Background script for Website Redirector extension
 
+importScripts('youtube.js'); // allowed YouTube channels
+
 // Bump SCHEMA_VERSION whenever the persisted shape of `rules` changes in a way
 // that needs a one-shot migration. Code that reads from storage compares against
 // settings.schemaVersion to decide whether to migrate before reading.
@@ -162,6 +164,9 @@ const DEFAULTS = {
     // its own array (not in rules[]) so it can survive Clear All and so the
     // extension page itself can stay reachable when allowlist mode is on.
     alwaysAllowed: [],
+    // YouTube channels whose videos stay reachable while YouTube is blocked:
+    // '@handle' or 'channel/UC…' strings (see youtube.js).
+    ytChannels: [],
     schemaVersion: 1,
     // Named groups that rules can be organised into. Always has at least one
     // entry (the 'default' group) so rules with groupId='default' always have
@@ -1719,6 +1724,21 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         saveFocusSettings(request.settings || {}).then(sendResponse);
         return true;
     }
+    if (request.action === 'checkYouTubeVideo') {
+        checkYouTubeVideo(request.url).then(sendResponse, err => {
+            console.error('[youtube] check failed:', err);
+            sendResponse({ ok: false });
+        });
+        return true;
+    }
+    if (request.action === 'addYouTubeChannel') {
+        addYouTubeChannel(request.channel).then(sendResponse, err => sendResponse({ ok: false, error: String(err) }));
+        return true;
+    }
+    if (request.action === 'removeYouTubeChannel') {
+        removeYouTubeChannel(request.channel).then(sendResponse, err => sendResponse({ ok: false, error: String(err) }));
+        return true;
+    }
     if (request.action === 'setPomodoroEnabled') {
         setPomodoroEnabled(!!request.enabled).then(() => sendResponse({ ok: true }));
         return true;
@@ -2011,6 +2031,12 @@ async function _removeDNREntriesForRule(sourceIndex) {
  *
  *     1     catch-all redirect rule (priority 1)
  *     2..50 alwaysAllowed[] pinned allow rules (priority 3, sequential)
+ *
+ * Reserved global IDs (blocklist mode, see youtube.js):
+ *
+ *     51..98 ytChannels[] channel pages, allow (priority 4)
+ *     99     YouTube video URL -> ytcheck.html redirect (priority 3; an
+ *            alwaysAllowed match still wins, allow beats redirect)
  *
  * In allowlist mode the catch-all redirect targets every URL; the per-rule
  * allow rules emitted from rules[] keep their normal (sourceIndex+1)*100 IDs
@@ -2410,6 +2436,14 @@ async function _createRedirectRules(rules, redirectUrl, opts = {}) {
             });
         });
 
+        // Allowed YouTube channels: only when a rule above blocks YouTube videos.
+        if (mode === 'blocklist') {
+            dnrRules.push(...buildYouTubeRules(await getYouTubeChannels(), dnrRules, {
+                allow: PRIORITY_EXCEPTION,
+                check: PRIORITY_ALWAYS_ALLOWED
+            }));
+        }
+
         // Never send the same ID twice (Chrome rejects the whole update).
         const seen = new Set();
         const unique = dnrRules.filter(r => {
@@ -2459,7 +2493,7 @@ async function _clearAllRules() {
 // the backup stays current even when the popup wrote only to sync.
 chrome.storage.onChanged.addListener((changes, namespace) => {
     if (namespace !== 'sync') return;
-    const watched = ['rules', 'blockedWebsites', 'redirectUrl', 'extensionEnabled', 'mode', 'alwaysAllowed', 'groups'];
+    const watched = ['rules', 'blockedWebsites', 'redirectUrl', 'extensionEnabled', 'mode', 'alwaysAllowed', 'groups', 'ytChannels'];
     const relevant = watched.filter(k => k in changes);
     // Also mirror uninstallUrl changes to local storage and re-register.
     if ('uninstallUrl' in changes) {
@@ -2473,6 +2507,8 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
         _lockdownUntilCache = typeof v === 'number' ? v : null;
     }
     if (relevant.length === 0) return;
+    // A removed channel's videos must stop working right away.
+    if ('ytChannels' in changes) forgetAllowedVideos();
 
     // During lockdown, ignore attempts to disable the extension. The user must
     // stop the lockdown first (which requires authentication). We restore the

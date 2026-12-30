@@ -446,7 +446,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 'blockedPageEnabled', 'motivationQuotes',
                 'blockSubresources', 'profileName',
                 'notifyOnRedirect', 'notifyThrottleMs',
-                'incognitoMode'
+                'incognitoMode', 'ytChannels'
             ]);
 
             const profEl = document.getElementById('profileExtId');
@@ -480,6 +480,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 ).join('');
             }
             displayRules(rules);
+            renderYouTubeChannels(result.ytChannels);
 
             // Load today's daily quota counts from local storage and refresh the
             // hit-count badges in the rule list without a full re-render.
@@ -1625,6 +1626,44 @@ document.addEventListener('DOMContentLoaded', function() {
             showStatus('Error removing rule: ' + error.message, 'error');
         }
     }
+
+    // Allowed YouTube channels. background.js (youtube.js) validates and saves.
+    function renderYouTubeChannels(channels) {
+        const list = document.getElementById('ytChannelList');
+        list.innerHTML = (Array.isArray(channels) ? channels : []).map(c => `
+            <span class="exception-tag">
+                ${escapeHtml(c)}
+                <button class="yt-channel-remove" data-channel="${escapeHtml(c)}" title="Remove channel"
+                    aria-label="Remove ${escapeHtml(c)}">&times;</button>
+            </span>
+        `).join('');
+    }
+
+    async function changeYouTubeChannel(action, channel) {
+        const statusEl = document.getElementById('ytChannelStatus');
+        const resp = await chrome.runtime.sendMessage({ action, channel }).catch(() => null);
+        const ok = !!(resp && resp.ok);
+        statusEl.style.color = ok ? 'var(--green)' : 'var(--red)';
+        statusEl.textContent = !ok ? ((resp && resp.error) || 'Could not save.')
+            : action === 'addYouTubeChannel' ? `${resp.channel} is now allowed.` : `${channel} removed.`;
+        if (ok) renderYouTubeChannels(resp.channels);
+        return ok;
+    }
+
+    const ytChannelInput = document.getElementById('ytChannelInput');
+    const ytChannelAddBtn = document.getElementById('ytChannelAddBtn');
+    ytChannelAddBtn.addEventListener('click', async () => {
+        ytChannelAddBtn.disabled = true;
+        if (await changeYouTubeChannel('addYouTubeChannel', ytChannelInput.value)) ytChannelInput.value = '';
+        ytChannelAddBtn.disabled = false;
+    });
+    ytChannelInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') ytChannelAddBtn.click();
+    });
+    document.getElementById('ytChannelList').addEventListener('click', e => {
+        const btn = e.target.closest('.yt-channel-remove');
+        if (btn) changeYouTubeChannel('removeYouTubeChannel', btn.dataset.channel);
+    });
 
     function validateException(exc, parentRule) {
         if (!exc || !exc.trim()) return 'Exception cannot be empty.';

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Easy Redirect — Checking channel…</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+    <script src="themes.js"></script>
+    <script src="theme.js"></script>
+    <style>
+        /* Dark defaults (Midnight); theme.js applies the chosen theme. */
+        :root {
+            --bg: #0F1120;
+            --bg-card: #191C30;
+            --text: #E8EAF6;
+            --text-muted: #9095AD;
+            --border: #2A2E48;
+            --accent: #E53935;
+            --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            --radius: 10px;
+            --page-bg: var(--bg);
+            color-scheme: dark;
+        }
+        body {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: var(--page-bg);
+            font-family: var(--font);
+            color: var(--text);
+        }
+        .card {
+            max-width: 420px;
+            width: 90%;
+            box-sizing: border-box;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 32px;
+            text-align: center;
+        }
+        h1 { margin: 0 0 8px; font-size: 20px; }
+        p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-muted); }
+        button {
+            margin-top: 20px;
+            padding: 10px 24px;
+            border: none;
+            border-radius: 6px;
+            background: var(--accent);
+            color: var(--on-accent, #fff);
+            font: 600 14px var(--font);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+<div class="card" role="status">
+    <h1 id="title">Checking channel…</h1>
+    <p id="text">Looking up who made this video.</p>
+    <button id="retry" hidden>Try again</button>
+</div>
+<script src="ytcheck.js"></script>
+</body>
+</html>

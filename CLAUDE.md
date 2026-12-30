@@ -24,6 +24,7 @@ Source files; state shared via `chrome.storage.sync`:
 | `options.html` + `options.js` | Full-tab settings UI. Reads/writes storage, sends `updateRules` message after every mutation. Tabs wired by external `tabs.js` (MV3 CSP requires no inline scripts). |
 | `background.js` | Service worker. Owns DNR dynamic rules; rebuilds them on `onInstalled`, `onStartup`, `storage.onChanged`, and the `updateRules` message. `chrome.action.onClicked` opens options (no `default_popup`). |
 | `themes.js` + `theme.js` | 30 dark themes and the daily-rotating theme engine (options, blocked and countdown pages). |
+| `youtube.js` + `ytcheck.html/js` | Allowed YouTube channels (loaded by background.js via `importScripts`). Video URLs go to `ytcheck.html`, which asks the worker for the channel (YouTube oEmbed) before opening or blocking. In-page navigation is checked in `tabs.onUpdated` against the current DNR rules. |
 | `manifest.json` | MV3. Permissions: `storage`, `declarativeNetRequest`, `declarativeNetRequestFeedback`, `activeTab`, `alarms`, `notifications`, `<all_urls>`. `options_ui.open_in_tab: true`. |
 
 ### DNR rule ID formula
@@ -46,6 +47,8 @@ Type offsets — **must stay stable** (DNR persists IDs across restarts):
 
 Allowlist catch-all: rule ID 1 (priority 1). Per-rule allow entries: IDs ≥ 2 (priority 2). `alwaysAllowed[]` patterns: priority 3.
 
+Allowed YouTube channels (blocklist mode, only while a rule blocks YouTube videos): channel pages use IDs 51–98 (allow, priority 4) and the video check redirect uses ID 99 (priority 3). Videos that passed the check get session allow rules, cleared when `ytChannels` changes.
+
 Redirect URL precedence: `rule.redirectUrl` > `group.redirectUrl` > global `redirectUrl`.
 
 ### Storage shape
@@ -60,6 +63,7 @@ Redirect URL precedence: `rule.redirectUrl` > `group.redirectUrl` > global `redi
   extensionEnabled: boolean,     // default true
   mode: 'blocklist'|'allowlist', // default 'blocklist'
   alwaysAllowed: string[],
+  ytChannels: string[],          // '@handle' or 'channel/UC…', max 48; adding refused in lockdown / work hours
   schemaVersion: number,         // 2 after migration
   groups: Group[],               // always has Default
   theme: string,                 // id from themes.js (default 'midnight'); rotates daily
