@@ -1398,6 +1398,24 @@
                 </div>
             </div>
 
+            <!-- Allowed YouTube channels card -->
+            <div class="card" id="ytChannelsCard">
+                <div class="card-title">Allowed YouTube Channels</div>
+                <div class="inline-row" style="align-items:flex-start;gap:8px;">
+                    <input type="text" id="ytChannelInput" aria-label="YouTube channel to allow"
+                           placeholder="@ChannelName, or paste a channel or video link"
+                           autocomplete="off" spellcheck="false" style="flex:1;">
+                    <button id="ytChannelAddBtn" style="margin-top:0;white-space:nowrap;">+ Allow</button>
+                </div>
+                <div id="ytChannelStatus" class="field-status" role="status"></div>
+                <div id="ytChannelList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+                <p class="help-text">
+                    Block <code>youtube.com</code> above, and videos from these channels still open. Everything else
+                    on YouTube stays blocked, including the home page, search and Shorts. Works in blocklist mode.
+                    Channels can’t be added during lockdown or work hours.
+                </p>
+            </div>
+
             <!-- Bulk add card -->
             <div class="card">
                 <div class="card-title">Bulk Add Rules</div>
@@ -2085,6 +2103,14 @@
                 <div class="doc-body">
                     <div class="doc-where">&#x1F4CB; Rules tab → rule row → ⋯ → Exceptions</div>
                     <p>Say you block <code>reddit.com</code> but still need <code>reddit.com/r/learnprogramming</code>. Click <strong>⋯</strong> on the reddit.com rule, then <strong>+ Add</strong> under Exceptions and enter the URL pattern to whitelist. That pattern will always pass through even while the parent rule is active.</p>
+                </div>
+            </details>
+
+            <details class="doc-section">
+                <summary>Allowed YouTube channels — keep some channels while YouTube is blocked</summary>
+                <div class="doc-body">
+                    <div class="doc-where">&#x1F4CB; Rules tab → Allowed YouTube Channels</div>
+                    <p>Block <code>youtube.com</code>, then add a channel such as <code>@ChannelName</code> (or paste a link to one of its videos). When you open a video, Easy Redirect asks YouTube who made it: allowed channels play, everything else is blocked as usual. If the channel can’t be found out (offline, private videos, some videos that don’t allow embedding), the video stays blocked.</p>
                 </div>
             </details>
 
