@@ -1577,12 +1577,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
                 sendResponse({ success: false, error: 'locked' });
                 return;
             }
-            const opts = {
-                mode: MODES.includes(request.mode) ? request.mode : 'blocklist',
-                alwaysAllowed: Array.isArray(request.alwaysAllowed) ? request.alwaysAllowed : [],
-                groups: Array.isArray(request.groups) ? request.groups : []
-            };
-            updateRedirectRulesFromMessage(request.rules || [], request.redirectUrl, opts);
+            // Rebuild from storage, which the page has already written. Storage
+            // is the only place with every setting that affects the rules
+            // (blocked page, sub-resources, lockdown).
+            updateRedirectRules();
             sendResponse({ success: true });
         });
         return true; // keep channel open for async sendResponse
@@ -1925,14 +1923,6 @@ async function updateRedirectRules() {
         setActionIcon(true);
     } catch (error) {
         console.error('Error updating redirect rules:', error);
-    }
-}
-
-async function updateRedirectRulesFromMessage(rules, redirectUrl, opts) {
-    try {
-        await createRedirectRules(rules, redirectUrl, opts || {});
-    } catch (error) {
-        console.error('Error updating redirect rules from message:', error);
     }
 }
 

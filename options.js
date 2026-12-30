@@ -2821,30 +2821,13 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // Ask the background to rebuild its rules from storage, so save first.
+    // protectionOk: true signals that the user has already passed the lock
+    // screen (checkLock() resolved before init() called loadData()).
+    // Background.js uses this to gate mutations when protection is active.
     async function updateRedirectRules() {
         try {
-            const result = await chrome.storage.sync.get([
-                'rules', 'redirectUrl', 'extensionEnabled', 'mode', 'alwaysAllowed'
-            ]);
-            const rules = Array.isArray(result.rules) ? result.rules : [];
-            const redirectUrl = result.redirectUrl || 'https://www.google.com';
-            const isEnabled = result.extensionEnabled !== false;
-            const mode = MODES.includes(result.mode) ? result.mode : 'blocklist';
-            const alwaysAllowed = Array.isArray(result.alwaysAllowed) ? result.alwaysAllowed : [];
-
-            // Send message to background script to update rules.
-            // protectionOk: true signals that the user has already passed the
-            // lock screen (checkLock() resolved before init() called loadData()).
-            // Background.js uses this to gate mutations when protection is active.
-            chrome.runtime.sendMessage({
-                action: 'updateRules',
-                rules: isEnabled ? rules : [],
-                redirectUrl: redirectUrl,
-                mode: mode,
-                alwaysAllowed: alwaysAllowed,
-                groups: currentGroups,
-                protectionOk: true
-            });
+            await chrome.runtime.sendMessage({ action: 'updateRules', protectionOk: true });
         } catch (error) {
             console.error('Error updating redirect rules:', error);
         }
